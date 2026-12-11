@@ -1,0 +1,67 @@
+# VLM-RAG
+This repo is for collection code for VLM RAG applications.
+
+## Setup
+To use this repository, you need to first install the required packages.
+Please use a python package manager like `mamba` or `conda` to keep things tidy.
+E.g.:
+```
+mamba create -n vlm-rag-env python=3.10
+mamba activate vlm-rag-env
+pip install -r requirements.txt
+```
+
+## Docker Setup
+Loading the docker images into docker image registry
+```
+sudo docker load -i vlm-rag-5090-local-hfcache.tar
+```
+
+Execute the bellow command to build the docker container.
+```
+sudo docker run -it -d --gpus all -v "$PWD/data_aic:/app/data_aic:ro" -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" --name vlm-rag vlm-rag:5090-local-hfcache bash
+```
+
+Work in the Container
+```
+sudo docker exec -it vlm-rag bash
+```
+
+## Usage
+In `config.yaml`, you will find all the relevant parameters like *e.g.* data paths, model names, etc. to use this pipeline with any data you want. If you want to run it with the example data (10 spotlight papers from ICLR 2025), you can use the example paths already provided in `config_examples`.
+
+To create the ColPali index using Bayaldi vector database, run e.g.:
+```
+python create_index.py --config config_examples/config.yaml.byaldi.1.yaml
+```
+
+To create LanceDB index for optimized multi-vector search using ColPali embeddings, run e.g.:
+```
+python create_index.py --config config_examples/config.yaml.lancedb.1_0_2_5.yaml
+```
+
+The indexes will be stored in the `index` folder.
+
+To run RAG inference using an index you created, run e.g.:
+```
+python inference.py --config config_examples/config.yaml.byaldi.1.yaml
+```
+or
+```
+python inference.py --config config_examples/config.yaml.lancedb.1_0_2_5.yaml
+```
+
+The results get stored in the `results` folder, including `results_summary.csv` which collects one-line summary of results per configuration/run (so far config and search latency info), as well as per run folder/files incuding details such as retrieved pages and similarity scores.
+
+`results_examples` folder contains example results for the example configurations from `config_examples`.
+
+To get the hit rate HR@k, run e.g.:
+```
+python evaluator.py --experiment 00001 --kmax 10 --metric hit_rate --level doc --golden golden_QA_3D_nand.csv
+```
+
+To get the relevant recall rel_recall@k, run e.g.:
+```
+python evaluator.py --experiment 00001 --kmax 10 --metric recall --level doc --golden golden_QA_3D_nand.csv
+```
+You can also use `--metric all` to get both hit rate and relevant recall.
